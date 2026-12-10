@@ -54,6 +54,7 @@ _MODEL_TO_CONVERSION_PATTERN = {
     "longcat_flash": "qwen2_moe",
     "solar_open": "qwen2_moe",
     "mellum": "qwen2_moe",
+    "mimo_v2_flash": "qwen2_moe",
     "qwen3_moe": "qwen2_moe",
     "qwen3_omni_moe": "qwen2_moe",
     "qwen3_omni_moe_thinker": "qwen2_moe",
