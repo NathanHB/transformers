@@ -319,6 +319,15 @@ class StaticLayer(CacheLayerMixin):
         # Lazy initialization
         if not self.is_initialized:
             self.lazy_initialization(key_states)
+        # Attention variants such as MLA can have different key and value head dimensions.
+        if self.values.shape[-1] != value_states.shape[-1]:
+            self.values = torch.zeros(
+                (*self.values.shape[:-1], value_states.shape[-1]),
+                dtype=value_states.dtype,
+                device=value_states.device,
+            )
+            if not is_torchdynamo_compiling():
+                torch._dynamo.mark_static_address(self.values)
 
         # Some old models give None for `cache_position` or even omit passing `cache_kwargs` when used as cross-attention,
         # in which case we should copy the whole Layer (key_states.shape[-2] == self.max_cache_len)
