@@ -1,0 +1,58 @@
+<!--Copyright 2024 The OpenBMB team and the HuggingFace Inc. team. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+the License. You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+⚠️ Note that this file is in Markdown but contains specific syntax for our doc-builder (similar to MDX) that may not be
+rendered properly in your Markdown viewer.
+
+-->
+*This model was contributed to Hugging Face Transformers on 2026-12-09.*
+
+# MiniCPM3
+
+## Overview
+
+MiniCPM3 is a decoder-only language model from OpenBMB. The MiniCPM3-4B checkpoint uses multi-head latent attention
+(MLA), LongRoPE positional embeddings, scaled residual branches, and a 32K-token context window. Its released weights
+can be loaded directly without remote code.
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+checkpoint = "openbmb/MiniCPM3-4B"
+tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+model = AutoModelForCausalLM.from_pretrained(checkpoint, device_map="auto")
+
+messages = [{"role": "user", "content": "推荐5个北京的景点。"}]
+inputs = tokenizer.apply_chat_template(messages, return_tensors="pt", add_generation_prompt=True).to(model.device)
+outputs = model.generate(inputs, max_new_tokens=100)
+print(tokenizer.decode(outputs[0, inputs.shape[1]:], skip_special_tokens=True))
+```
+
+The original implementation is available in the [MiniCPM3-4B repository](https://huggingface.co/openbmb/MiniCPM3-4B).
+
+## MiniCPM3Config
+
+[[autodoc]] MiniCPM3Config
+
+## MiniCPM3Model
+
+[[autodoc]] MiniCPM3Model
+    - forward
+
+## MiniCPM3ForCausalLM
+
+[[autodoc]] MiniCPM3ForCausalLM
+    - forward
+
+## MiniCPM3ForSequenceClassification
+
+[[autodoc]] MiniCPM3ForSequenceClassification
+    - forward
