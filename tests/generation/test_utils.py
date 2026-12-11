@@ -2596,7 +2596,7 @@ class GenerationTesterMixin:
         recurrent_shape = self._get_recurrent_state_shape(batch_size, config)
 
         # Check the size is coherent
-        num_hidden_layers = config.num_hidden_layers
+        num_hidden_layers = getattr(config, "num_cache_layers", config.num_hidden_layers)
         if getattr(config, "num_kv_shared_layers", None) is not None:
             num_hidden_layers -= config.num_kv_shared_layers
         self.assertEqual(num_hidden_layers, len(past_key_values))
