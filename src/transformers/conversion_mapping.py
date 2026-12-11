@@ -544,6 +544,29 @@ def _build_checkpoint_conversion_mapping():
                 ],
             ),
         ],
+        "bailing_hybrid": [
+            WeightRenaming(source_patterns=r"word_embeddings\.", target_patterns="embed_tokens."),
+            WeightRenaming(source_patterns=r"\.attention\.", target_patterns=".self_attn."),
+            WeightRenaming(source_patterns=r"(?<!forget_gate\.)A_log", target_patterns="forget_gate.A_log"),
+            WeightRenaming(source_patterns=r"(?<!forget_gate\.)dt_bias", target_patterns="forget_gate.dt_bias"),
+            WeightRenaming(source_patterns=r"(?<!forget_gate\.)f_proj\.", target_patterns="forget_gate.f_proj."),
+            WeightRenaming(
+                source_patterns=r"mlp\.gate\.expert_bias", target_patterns="mlp.gate.e_score_correction_bias"
+            ),
+            WeightConverter(
+                source_patterns=[
+                    "mlp.experts.*.gate_proj.weight",
+                    "mlp.experts.*.up_proj.weight",
+                ],
+                target_patterns="mlp.experts.gate_up_proj",
+                operations=[MergeModulelist(dim=0), Concatenate(dim=1)],
+            ),
+            WeightConverter(
+                source_patterns="mlp.experts.*.down_proj.weight",
+                target_patterns="mlp.experts.down_proj",
+                operations=[MergeModulelist(dim=0)],
+            ),
+        ],
         "deepseek_v4": [
             # General mid-key renames acting on several keys
             WeightRenaming(source_patterns=r"\.attn\.", target_patterns=r".self_attn."),
