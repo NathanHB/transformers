@@ -3108,7 +3108,8 @@ class PreTrainedModel(
             gradient_checkpointing_kwargs = {"use_reentrant": False}
 
         if offload:
-            device_type = torch.accelerator.current_accelerator().type
+            accelerator = torch.accelerator.current_accelerator()
+            device_type = accelerator.type if accelerator is not None else "cpu"
 
             def checkpoint_func(function, *args, **kwargs):
                 with save_on_cpu(pin_memory=True, device_type=device_type):

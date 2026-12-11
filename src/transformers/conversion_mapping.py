@@ -532,6 +532,21 @@ def _build_checkpoint_conversion_mapping():
                 operations=[MergeModulelist(dim=0)],
             ),
         ],
+        "kimi_linear": [
+            WeightConverter(
+                source_patterns=[
+                    r"block_sparse_moe.experts.*.w1.weight",
+                    r"block_sparse_moe.experts.*.w3.weight",
+                ],
+                target_patterns=r"block_sparse_moe.experts.gate_up_proj",
+                operations=[MergeModulelist(dim=0), Concatenate(dim=1)],
+            ),
+            WeightConverter(
+                source_patterns=r"block_sparse_moe.experts.*.w2.weight",
+                target_patterns=r"block_sparse_moe.experts.down_proj",
+                operations=[MergeModulelist(dim=0)],
+            ),
+        ],
         "glm5_next": [
             WeightRenaming(
                 source_patterns=r"self_attn\.f_a_proj\.",
