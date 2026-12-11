@@ -441,6 +441,8 @@
         title: Encoder Decoder Models
       - local: model_doc/ernie
         title: ERNIE
+      - local: model_doc/ernie4_5_moe
+        title: ERNIE-4.5-MoE
       - local: model_doc/ernie_m
         title: ErnieM
       - local: model_doc/esm
