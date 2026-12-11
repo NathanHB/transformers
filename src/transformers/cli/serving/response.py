@@ -313,7 +313,7 @@ class _ResponseStreamBuilder:
                     item_id=tc_id,
                     output_index=self.output_index,
                     arguments=arguments,
-                    name=name,
+                    name=name,  # ty: ignore[unknown-argument]
                 )
             ),
             self._emit(
