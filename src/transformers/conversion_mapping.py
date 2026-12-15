@@ -45,6 +45,7 @@ _MODEL_TO_CONVERSION_PATTERN = {
     "minimax_m2": "mixtral",
     # Qwen2-style MoE
     "afmoe": "qwen2_moe",
+    "axk1": "qwen2_moe",
     "deepseek_v2": "qwen2_moe",
     "deepseek_v3": "qwen2_moe",
     "deepseek_v32": "qwen2_moe",
