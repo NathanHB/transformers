@@ -1016,6 +1016,43 @@ def _build_checkpoint_conversion_mapping():
                 ],  # we want the loading to add this shard operation here. Though we can't shard after concats and merge, needs to be first
             ),
         ],
+        "kimi_linear": [
+            WeightRenaming(source_patterns=r"\.block_sparse_moe\.gate\.", target_patterns=r"\.mlp\.gate\."),
+            WeightRenaming(
+                source_patterns=r"\.block_sparse_moe\.shared_experts\.",
+                target_patterns=r"\.mlp\.shared_experts\.",
+            ),
+            WeightRenaming(
+                source_patterns=r"self_attn\.f_a_proj\.", target_patterns=r"self_attn\.forget_gate\.f_a_proj\."
+            ),
+            WeightRenaming(
+                source_patterns=r"self_attn\.f_b_proj\.", target_patterns=r"self_attn\.forget_gate\.f_b_proj\."
+            ),
+            WeightRenaming(source_patterns=r"self_attn\.dt_bias$", target_patterns=r"self_attn\.forget_gate\.dt_bias"),
+            WeightRenaming(source_patterns=r"self_attn\.A_log$", target_patterns=r"self_attn\.forget_gate\.A_log"),
+            WeightConverter(
+                source_patterns=[
+                    "self_attn.q_conv1d.weight",
+                    "self_attn.k_conv1d.weight",
+                    "self_attn.v_conv1d.weight",
+                ],
+                target_patterns=r"self_attn\.conv1d\.weight",
+                operations=[Concatenate(dim=0)],
+            ),
+            WeightConverter(
+                source_patterns=[
+                    ".block_sparse_moe.experts.*.w1.weight",
+                    ".block_sparse_moe.experts.*.w3.weight",
+                ],
+                target_patterns=r"\.mlp\.experts\.gate_up_proj",
+                operations=[MergeModulelist(dim=0), Concatenate(dim=1)],
+            ),
+            WeightConverter(
+                source_patterns=".block_sparse_moe.experts.*.w2.weight",
+                target_patterns=r"\.mlp\.experts\.down_proj",
+                operations=[MergeModulelist(dim=0)],
+            ),
+        ],
         "qwen2_moe": [
             WeightConverter(
                 source_patterns=[
