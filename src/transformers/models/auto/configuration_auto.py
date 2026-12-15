@@ -211,6 +211,8 @@ CONFIG_MAPPING_NAMES = OrderedDict[str, str](
         ("megatron-bert", "MegatronBertConfig"),
         ("mgp-str", "MgpstrConfig"),
         ("mimi", "MimiConfig"),
+        ("minimax", "MiniMaxConfig"),
+        ("minimax_text_01", "MiniMaxConfig"),
         ("mistral", "MistralConfig"),
         ("mistral3", "Mistral3Config"),
         ("mixtral", "MixtralConfig"),
@@ -586,6 +588,8 @@ MODEL_NAMES_MAPPING = OrderedDict[str, str](
         ("megatron_gpt2", "Megatron-GPT2"),
         ("mgp-str", "MGP-STR"),
         ("mimi", "Mimi"),
+        ("minimax", "MiniMax"),
+        ("minimax_text_01", "MiniMax"),
         ("mistral", "Mistral"),
         ("mistral3", "Mistral3"),
         ("mixtral", "Mixtral"),
@@ -829,6 +833,7 @@ SPECIAL_MODEL_TYPE_TO_MODULE_NAME = OrderedDict[str, str](
         ("sam_vision_model", "sam"),
         ("sam_hq_vision_model", "sam_hq"),
         ("llama4_text", "llama4"),
+        ("minimax_text_01", "minimax"),
         ("blip_2_qformer", "blip_2"),
     ]
 )
