@@ -1069,6 +1069,7 @@ class GenerationTesterMixin:
 
             else:
                 all_cache_shapes = custom_all_cache_shapes
+                num_decoder_layers = len(all_cache_shapes)
 
             # 3. Check cache shapes
             # 3.1. Encoder-Decoder checks
