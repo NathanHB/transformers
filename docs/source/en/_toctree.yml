@@ -522,6 +522,8 @@
         title: Phi
       - local: model_doc/phi3
         title: Phi-3
+      - local: model_doc/phimoe
+        title: Phi-3.5-MoE
       - local: model_doc/phobert
         title: PhoBERT
       - local: model_doc/plbart
