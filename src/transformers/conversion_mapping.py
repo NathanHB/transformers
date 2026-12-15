@@ -2063,6 +2063,33 @@ def _build_checkpoint_conversion_mapping():
         ),
     ]
 
+    mapping["bailing_hybrid"] = mapping["qwen2_moe"].copy()
+    mapping["bailing_hybrid"] += [
+        WeightRenaming(source_patterns="word_embeddings", target_patterns="embed_tokens"),
+        # Keep the convolution names unchanged until their converter has run. This also preserves the layer prefix
+        # when the conversion is reversed during save_pretrained.
+        WeightRenaming(
+            source_patterns=(
+                r"\.attention\.(q_proj|k_proj|v_proj|b_proj|g_proj|o_proj|o_norm|dense|q_a_proj|q_a_layernorm|"
+                r"q_b_proj|kv_a_proj_with_mqa|kv_a_layernorm|kv_b_proj)\."
+            ),
+            target_patterns=r".self_attn.\1.",
+        ),
+        WeightRenaming(source_patterns=r"\.attention\.f_proj\.", target_patterns=".self_attn.forget_gate.f_b_proj."),
+        WeightRenaming(source_patterns=r"\.attention\.dt_bias", target_patterns=".self_attn.forget_gate.dt_bias"),
+        WeightRenaming(source_patterns=r"\.attention\.A_log", target_patterns=".self_attn.forget_gate.A_log"),
+        WeightConverter(
+            source_patterns=[
+                "attention.q_conv1d.weight",
+                "attention.k_conv1d.weight",
+                "attention.v_conv1d.weight",
+            ],
+            target_patterns="self_attn.conv1d.weight",
+            operations=[Concatenate(dim=0)],
+        ),
+        WeightRenaming(source_patterns="mlp.gate.expert_bias", target_patterns="mlp.gate.e_score_correction_bias"),
+    ]
+
     for model_type, base_pattern in _MODEL_TO_CONVERSION_PATTERN.items():
         if model_type in mapping:
             continue
