@@ -34,6 +34,35 @@ if TYPE_CHECKING:
     from .quantizers import HfQuantizer
 
 
+_CONFIG_CONVERSIONS = {
+    "nemotron_h": {
+        "aliases": {
+            "mlp_hidden_act": "hidden_act",
+            "layer_norm_epsilon": "rms_norm_eps",
+            "mamba_num_heads": "mamba_n_heads",
+            "mamba_head_dim": "mamba_d_head",
+            "n_groups": "mamba_n_groups",
+            "ssm_state_size": "mamba_d_state",
+            "conv_kernel": "mamba_d_conv",
+            "chunk_size": "mamba_chunk_size",
+            "use_conv_bias": "mamba_conv_bias",
+            "use_bias": "mamba_proj_bias",
+        },
+        "remove": (
+            "auto_map",
+            "expand",
+            "norm_eps",
+            "hidden_dropout",
+            "use_mamba_kernels",
+            "rope_theta",
+            "partial_rotary_factor",
+            "sliding_window",
+            "n_shared_experts",
+        ),
+    }
+}
+
+
 _MODEL_TO_CONVERSION_PATTERN = {
     # Mixtral-style MoE
     "mixtral": "mixtral",
@@ -174,6 +203,21 @@ def _build_checkpoint_conversion_mapping():
             WeightConverter(
                 source_patterns=".experts.*.w2.weight",
                 target_patterns=".experts.down_proj",
+                operations=[MergeModulelist(dim=0)],
+            ),
+        ],
+        "nemotron_h": [
+            WeightRenaming("^backbone", "model"),
+            WeightRenaming("embeddings.", "embed_tokens."),
+            WeightRenaming("norm_f.", "norm."),
+            WeightConverter(
+                source_patterns="mixer.experts.*.up_proj.weight",
+                target_patterns="mixer.experts.up_proj",
+                operations=[MergeModulelist(dim=0)],
+            ),
+            WeightConverter(
+                source_patterns="mixer.experts.*.down_proj.weight",
+                target_patterns="mixer.experts.down_proj",
                 operations=[MergeModulelist(dim=0)],
             ),
         ],
@@ -357,6 +401,29 @@ def _build_checkpoint_conversion_mapping():
 
 
 _checkpoint_conversion_mapping_cache = None
+
+
+def convert_config_dict(config_dict, config_class=None):
+    """Apply model-specific config conversion before native config construction."""
+    model_type = config_dict.get("model_type")
+    conversion = _CONFIG_CONVERSIONS.get(model_type)
+    if conversion is None:
+        return config_dict
+    if config_class is not None and not config_class.__module__.startswith("transformers.models."):
+        return config_dict
+
+    converted = deepcopy(config_dict)
+    for original_key, canonical_key in conversion["aliases"].items():
+        if original_key in converted:
+            converted[canonical_key] = converted.pop(original_key)
+    for key in conversion["remove"]:
+        converted.pop(key, None)
+    if model_type == "nemotron_h":
+        pattern = converted.pop("hybrid_override_pattern", None)
+        if pattern is not None and "layer_types" not in converted:
+            layer_types = {"M": "mamba", "*": "attention", "-": "mlp", "E": "moe"}
+            converted["layer_types"] = [layer_types[char] for char in pattern]
+    return converted
 
 
 def get_checkpoint_conversion_mapping(model_type):
