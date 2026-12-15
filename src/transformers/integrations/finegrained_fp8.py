@@ -944,12 +944,25 @@ class Fp8Dequantize(ConversionOps):
         except Exception:
             # scale can be a single tensor in extreme cases where it was not wrapped properly but is [1,0].
             scale_rows, scale_cols = 1, 1
-        if rows % scale_rows or cols % scale_cols:
+        quantization_config = self.hf_quantizer.quantization_config
+        if isinstance(quantization_config, dict):
+            block_size = quantization_config.get("weight_block_size")
+        else:
+            block_size = getattr(quantization_config, "weight_block_size", None)
+        if block_size is None:
+            if rows % scale_rows or cols % scale_cols:
+                raise ValueError(
+                    f"Weight shape ({rows}, {cols}) not divisible by scale grid ({scale_rows}, {scale_cols})."
+                )
+            block_m = rows // scale_rows
+            block_n = cols // scale_cols
+        else:
+            block_m, block_n = block_size
+        if (rows + block_m - 1) // block_m != scale_rows or (cols + block_n - 1) // block_n != scale_cols:
             raise ValueError(
-                f"Weight shape ({rows}, {cols}) not divisible by scale grid ({scale_rows}, {scale_cols})."
+                f"Weight shape ({rows}, {cols}) is incompatible with scale grid ({scale_rows}, {scale_cols}) "
+                f"and block size ({block_m}, {block_n})."
             )
-        block_m = rows // scale_rows
-        block_n = cols // scale_cols
         # ``ue8m0`` (``float8_e8m0fnu``) scales have no CUDA ``mul`` kernel, and casting
         # the FP8 weight to that dtype loses precision. Promote both sides to fp32 for
         # the math; prefer the destination parameter's dtype when known so eager modules
@@ -959,10 +972,13 @@ class Fp8Dequantize(ConversionOps):
                 scales.dtype if scales.dtype.is_floating_point and scales.element_size() >= 2 else torch.bfloat16
             )
 
-        original_shape = quantized_fp32.shape
-        q = quantized_fp32.reshape(-1, scale_rows, block_m, scale_cols, block_n)
-        s = scales.to(torch.float32).reshape(-1, scale_rows, scale_cols).unsqueeze(-1).unsqueeze(2)
-        return (q * s).to(output_dtype).reshape(original_shape)
+        # The final row/column tile may be partial (DeepSeek's MLA projection has 576 = 4.5 * 128 rows).
+        # Expanding by the configured tile size and cropping handles full and partial tiles alike.
+        expanded_scales = (
+            scales.to(torch.float32).repeat_interleave(block_m, dim=-2).repeat_interleave(block_n, dim=-1)
+        )
+        expanded_scales = expanded_scales[..., :rows, :cols]
+        return (quantized_fp32 * expanded_scales).to(output_dtype)
 
     def _get_target_dtype(self, model: torch.nn.Module | None, full_layer_name: str | None) -> torch.dtype | None:
         if model is None or full_layer_name is None:
