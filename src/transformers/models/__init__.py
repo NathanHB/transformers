@@ -108,6 +108,7 @@ if TYPE_CHECKING:
     from .encodec import *
     from .encoder_decoder import *
     from .ernie import *
+    from .ernie4_5_moe import *
     from .esm import *
     from .falcon import *
     from .falcon_h1 import *
