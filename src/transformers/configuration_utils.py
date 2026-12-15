@@ -713,6 +713,9 @@ class PreTrainedConfig(PushToHubMixin, RotaryEmbeddingConfigMixin):
         config_dict["attn_implementation"] = kwargs.pop("attn_implementation", None)
         config_dict["experts_implementation"] = kwargs.pop("experts_implementation", None)
 
+        from .conversion_mapping import convert_config_dict
+
+        config_dict = convert_config_dict(config_dict, config_class=cls)
         config = cls(**config_dict)
 
         # Update config with kwargs if needed
