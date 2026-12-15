@@ -396,6 +396,16 @@ def _build_checkpoint_conversion_mapping():
             WeightRenaming("attention_layer_norm", "input_layernorm"),
             WeightRenaming("feedforward_layer_norm", "post_attention_layernorm"),
         ],
+        "hyperclovax": [
+            WeightRenaming(
+                source_patterns=r"layers\.(\d+)\.post_norm1\.",
+                target_patterns=r"layers.\1.post_self_attn_layernorm.",
+            ),
+            WeightRenaming(
+                source_patterns=r"layers\.(\d+)\.post_norm2\.",
+                target_patterns=r"layers.\1.post_mlp_layernorm.",
+            ),
+        ],
         "qwen3_5_text": [PrefixChange(prefix_to_remove="language_model", model_prefix="model")],
         "sam3_tracker": [
             WeightRenaming(
